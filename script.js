@@ -20,35 +20,112 @@ async function toggleCamera() {
 async function startCamera() {
     try {
         const video = document.getElementById('cameraFeed');
+
+        if (!video) {
+            console.error('No video element with id "cameraFeed" found.');
+            return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            const hint = document.querySelector('.camera-hint');
+            if (hint) hint.textContent = '❌ Camera not supported in this browser';
+            console.warn('Camera API not supported');
+            return;
+        }
+
+        // Request camera (prefer environment-facing camera)
         stream = await navigator.mediaDevices.getUserMedia({
             video: {
-                facingMode: 'environment',
+                facingMode: { ideal: 'environment' },
                 width: { ideal: 1280 },
                 height: { ideal: 720 }
             },
             audio: false
         });
 
-        video.srcObject = stream;
+        // Attach stream to video element
+        if ('srcObject' in video) {
+            video.srcObject = stream;
+        } else {
+            // Older browsers fallback
+            video.src = window.URL.createObjectURL(stream);
+        }
+
+        // Try to play the video (may require user gesture on some browsers)
+        try {
+            await video.play();
+        } catch (playError) {
+            console.warn('video.play() may be blocked until a user gesture:', playError);
+        }
+
         video.classList.add('active');
         cameraActive = true;
-        document.getElementById('cameraToggleText').textContent = 'Stop Camera';
-        document.querySelector('.camera-hint').textContent = '✓ Camera Active - Ready to Capture';
+
+        const toggleTextEl = document.getElementById('cameraToggleText');
+        if (toggleTextEl) toggleTextEl.textContent = 'Stop Camera';
+
+        const hint = document.querySelector('.camera-hint');
+        if (hint) hint.textContent = '✓ Camera Active - Ready to Capture';
     } catch (error) {
-        console.error('Camera access denied:', error);
-        alert('Camera access is required for VisionScan AI to work.');
+        console.error('Camera access error:', error);
+        const hint = document.querySelector('.camera-hint');
+
+        if (error && (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError')) {
+            if (hint) hint.textContent = 'Camera permission denied. Allow camera access and try again.';
+            // Optionally alert (kept minimal)
+            // alert('Camera permission denied. Please allow camera access and try again.');
+        } else if (error && (error.name === 'NotFoundError' || error.name === 'OverconstrainedError')) {
+            if (hint) hint.textContent = 'No camera found on this device.';
+        } else {
+            if (hint) hint.textContent = 'Unable to access camera: ' + (error && (error.message || error.name) || 'Unknown error');
+        }
+
+        // Ensure internal state is consistent
+        try {
+            if (stream) {
+                stream.getTracks().forEach(t => {
+                    try { t.stop(); } catch (e) { /* ignore */ }
+                });
+            }
+        } catch (e) {
+            console.warn('Error stopping tracks after failure:', e);
+        }
+        stream = null;
+        cameraActive = false;
     }
 }
 
 function stopCamera() {
     const video = document.getElementById('cameraFeed');
     if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-        video.classList.remove('active');
-        cameraActive = false;
-        document.getElementById('cameraToggleText').textContent = 'Start Camera';
-        document.querySelector('.camera-hint').textContent = 'Position object in frame';
+        try {
+            stream.getTracks().forEach(track => {
+                try { track.stop(); } catch (e) { /* ignore */ }
+            });
+        } catch (e) {
+            console.warn('Error stopping camera tracks:', e);
+        }
+        stream = null;
     }
+
+    if (video) {
+        // Unset srcObject to release the camera
+        try {
+            if ('srcObject' in video) video.srcObject = null;
+            else video.src = '';
+        } catch (e) {
+            console.warn('Error clearing video src:', e);
+        }
+        video.classList.remove('active');
+    }
+
+    cameraActive = false;
+
+    const toggleTextEl = document.getElementById('cameraToggleText');
+    if (toggleTextEl) toggleTextEl.textContent = 'Start Camera';
+
+    const hint = document.querySelector('.camera-hint');
+    if (hint) hint.textContent = 'Position object in frame';
 }
 
 function captureImage() {
@@ -58,50 +135,140 @@ function captureImage() {
     }
 
     const video = document.getElementById('cameraFeed');
+    if (!video) {
+        alert('Camera video element not found');
+        return;
+    }
+
+    // Use the actual video dimensions for capture
+    const width = video.videoWidth || video.clientWidth;
+    const height = video.videoHeight || video.clientHeight;
+
+    if (!width || !height) {
+        alert('Video not ready for capture. Try again.');
+        return;
+    }
+
     const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext('2d');
-    ctx.drawImage(video, 0, 0);
+    ctx.drawImage(video, 0, 0, width, height);
 
     capturedCanvas = canvas;
 
-    // Convert to image and display
-    const imageData = canvas.toDataURL('image/jpeg', 0.95);
-    document.getElementById('capturedImage').src = imageData;
-    document.getElementById('resultImage').src = imageData;
+    // Convert to image and display using existing preview elements
+    let imageData;
+    try {
+        imageData = canvas.toDataURL('image/jpeg', 0.95);
+    } catch (e) {
+        console.warn('Could not convert canvas to dataURL:', e);
+        imageData = null;
+    }
+
+    if (imageData) {
+        const capturedEl = document.getElementById('capturedImage');
+        if (capturedEl) {
+            // If capturedImage is an <img>, set src. If it's a canvas, draw into it.
+            const tag = capturedEl.tagName ? capturedEl.tagName.toLowerCase() : '';
+            if (tag === 'img') {
+                capturedEl.src = imageData;
+                capturedEl.style.display = '';
+            } else if (tag === 'canvas') {
+                try {
+                    const destCtx = capturedEl.getContext('2d');
+                    capturedEl.width = canvas.width;
+                    capturedEl.height = canvas.height;
+                    destCtx.drawImage(canvas, 0, 0);
+                    capturedEl.style.display = '';
+                } catch (e) {
+                    // fallback: replace canvas with an img
+                    const img = document.createElement('img');
+                    img.id = 'capturedImage';
+                    img.src = imageData;
+                    if (capturedEl.parentNode) capturedEl.parentNode.replaceChild(img, capturedEl);
+                }
+            } else {
+                // unknown tag, attempt to set src if attribute exists
+                try { capturedEl.src = imageData; capturedEl.style.display = ''; } catch (e) { /* ignore */ }
+            }
+        }
+
+        const resultImg = document.getElementById('resultImage');
+        if (resultImg) resultImg.src = imageData;
+    }
 
     // Display image info
     const resolutionText = `${canvas.width}x${canvas.height}px`;
     const timestamp = new Date().toLocaleString();
-    const fileSize = (imageData.length * 0.75 / 1024).toFixed(2) + ' KB';
+    const fileSize = imageData ? ((imageData.length * 0.75 / 1024).toFixed(2) + ' KB') : 'N/A';
 
-    document.getElementById('imageResolution').textContent = resolutionText;
-    document.getElementById('imageTimestamp').textContent = timestamp;
-    document.getElementById('imageSize').textContent = fileSize;
+    const resEl = document.getElementById('imageResolution');
+    if (resEl) resEl.textContent = resolutionText;
+    const timeEl = document.getElementById('imageTimestamp');
+    if (timeEl) timeEl.textContent = timestamp;
+    const sizeEl = document.getElementById('imageSize');
+    if (sizeEl) sizeEl.textContent = fileSize;
 
     // Show preview section, hide camera
-    document.getElementById('scanner-section').style.display = 'none';
-    document.getElementById('previewSection').style.display = 'block';
-    document.getElementById('resultsSection').style.display = 'none';
+    const scannerSection = document.getElementById('scanner');
+    const previewSection = document.getElementById('previewSection');
+    const resultsSection = document.getElementById('resultsSection');
 
-    // Smooth scroll
+    if (scannerSection) scannerSection.style.display = 'none';
+    if (previewSection) previewSection.style.display = 'block';
+    if (resultsSection) resultsSection.style.display = 'none';
+
+    // Smooth scroll to preview
     setTimeout(() => {
-        document.getElementById('previewSection').scrollIntoView({ behavior: 'smooth' });
+        if (previewSection) previewSection.scrollIntoView({ behavior: 'smooth' });
     }, 100);
 }
 
 function clearPreview() {
-    document.getElementById('previewSection').style.display = 'none';
-    document.getElementById('resultsSection').style.display = 'none';
-    document.getElementById('scanner-section').style.display = 'block';
-    capturedCanvas = null;
+    const previewSection = document.getElementById('previewSection');
+    const resultsSection = document.getElementById('resultsSection');
+    const scannerSection = document.getElementById('scanner');
+
+    if (previewSection) previewSection.style.display = 'none';
+    if (resultsSection) resultsSection.style.display = 'none';
+    if (scannerSection) scannerSection.style.display = 'block';
+
+    // Clear captured canvas and images
+    if (capturedCanvas) {
+        capturedCanvas = null;
+    }
+    const capturedEl = document.getElementById('capturedImage');
+    if (capturedEl) {
+        try {
+            if ((capturedEl.tagName || '').toLowerCase() === 'img') {
+                capturedEl.src = '';
+            } else if ((capturedEl.tagName || '').toLowerCase() === 'canvas') {
+                const ctx = capturedEl.getContext && capturedEl.getContext('2d');
+                if (ctx) ctx.clearRect(0, 0, capturedEl.width, capturedEl.height);
+            }
+        } catch (e) {
+            console.warn('Error clearing captured element:', e);
+        }
+    }
+
+    // Stop camera and reset button text
+    stopCamera();
 }
 
 function retakeImage() {
-    document.getElementById('previewSection').style.display = 'none';
-    document.getElementById('resultsSection').style.display = 'none';
-    document.getElementById('scanner-section').style.display = 'block';
+    const previewSection = document.getElementById('previewSection');
+    const resultsSection = document.getElementById('resultsSection');
+    const scannerSection = document.getElementById('scanner');
+
+    if (previewSection) previewSection.style.display = 'none';
+    if (resultsSection) resultsSection.style.display = 'none';
+    if (scannerSection) scannerSection.style.display = 'block';
+
+    // Restart camera if it's not active
+    if (!cameraActive) {
+        startCamera();
+    }
 }
 
 // AI Analysis Functions
@@ -198,7 +365,8 @@ function scanAgain() {
     if (!cameraActive) {
         startCamera();
     }
-    document.getElementById('scanner-section').scrollIntoView({ behavior: 'smooth' });
+    const scannerEl = document.getElementById('scanner');
+    if (scannerEl) scannerEl.scrollIntoView({ behavior: 'smooth' });
 }
 
 // Navigation Functions
@@ -261,5 +429,6 @@ window.addEventListener('beforeunload', () => {
 // Check for camera support
 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     console.warn('Camera API not supported');
-    document.querySelector('.camera-hint').textContent = '❌ Camera not supported in this browser';
+    const hint = document.querySelector('.camera-hint');
+    if (hint) hint.textContent = '❌ Camera not supported in this browser';
 }
