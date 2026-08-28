@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionScan AI - Premium AI Camera Scanner</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">
+                <span class="logo-icon">📱</span>
+                <span class="logo-text">VisionScan AI</span>
+            </div>
+            <div class="nav-links">
+                <a href="#scanner" class="nav-link active">Scanner</a>
+                <a href="#innovation" class="nav-link">Innovation</a>
+                <a href="#demo" class="nav-link">Demo</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <h1>VisionScan AI</h1>
+                <p class="tagline">Premium AI-Powered Camera Scanner</p>
+                <p class="subtitle">Real-time image analysis with cutting-edge AI technology</p>
+                <button class="cta-button" onclick="scrollToScanner()">Start Scanning</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Problem → Solution → Innovation Section -->
+    <section class="psi-section">
+        <div class="container">
+            <h2 class="section-title">Our Journey</h2>
+            
+            <div class="psi-grid">
+                <!-- Problem -->
+                <div class="psi-card problem-card">
+                    <div class="psi-icon">🔴</div>
+                    <h3>The Problem</h3>
+                    <p>Users struggle with manual image analysis and classification. Current solutions are slow, require multiple apps, and lack intelligent insights. Businesses waste time extracting data from photos.</p>
+                    <ul class="pain-points">
+                        <li>Tedious manual process</li>
+                        <li>Time-consuming analysis</li>
+                        <li>Multiple tool dependencies</li>
+                        <li>Inaccurate results</li>
+                    </ul>
+                </div>
+
+                <!-- Solution -->
+                <div class="psi-card solution-card">
+                    <div class="psi-icon">💡</div>
+                    <h3>The Solution</h3>
+                    <p>VisionScan AI brings intelligent image recognition directly to your smartphone. One-tap capture, instant AI analysis, and actionable insights—all in a beautifully designed mobile app.</p>
+                    <ul class="benefits">
+                        <li>✓ Instant capture & analysis</li>
+                        <li>✓ AI-powered insights</li>
+                        <li>✓ Mobile-first design</li>
+                        <li>✓ Accurate results</li>
+                    </ul>
+                </div>
+
+                <!-- Innovation -->
+                <div class="psi-card innovation-card">
+                    <div class="psi-icon">🚀</div>
+                    <h3>The Innovation</h3>
+                    <p>Advanced neural networks process images in real-time. Our proprietary algorithm combines computer vision, machine learning, and deep learning for unprecedented accuracy and speed.</p>
+                    <ul class="features">
+                        <li>🤖 Neural Networks</li>
+                        <li>🎯 Real-time Processing</li>
+                        <li>📊 Predictive Analytics</li>
+                        <li>🔐 Privacy-First</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Scanner Section -->
+    <section class="scanner-section" id="scanner">
+        <div class="container">
+            <h2 class="section-title">Live Camera Scanner</h2>
+            
+            <div class="scanner-wrapper">
+                <!-- Camera View -->
+                <div class="camera-container" id="cameraContainer">
+                    <video id="cameraFeed" autoplay playsinline></video>
+                    <div class="camera-overlay">
+                        <div class="focus-ring"></div>
+                        <p class="camera-hint">Position object in frame</p>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="scanner-controls">
+                    <button class="btn btn-secondary" onclick="toggleCamera()">
+                        <span class="btn-icon">🔄</span>
+                        <span id="cameraToggleText">Start Camera</span>
+                    </button>
+                    <button class="btn btn-primary" onclick="captureImage()">
+                        <span class="btn-icon">📸</span>
+                        Capture Image
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearPreview()">
+                        <span class="btn-icon">🗑️</span>
+                        Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Preview Section -->
+    <section class="preview-section" id="previewSection" style="display: none;">
+        <div class="container">
+            <h2 class="section-title">Image Preview</h2>
+            
+            <div class="preview-wrapper">
+                <div class="preview-image-container">
+                    <img id="capturedImage" src="" alt="Captured Image" class="preview-image">
+                </div>
+                
+                <div class="preview-info">
+                    <h3>Captured Image Details</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">Resolution:</span>
+                            <span class="info-value" id="imageResolution">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Timestamp:</span>
+                            <span class="info-value" id="imageTimestamp">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">File Size:</span>
+                            <span class="info-value" id="imageSize">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Format:</span>
+                            <span class="info-value">JPEG</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="preview-actions">
+                <button class="btn btn-primary" onclick="analyzeImage()">
+                    <span class="btn-icon">🤖</span>
+                    Analyze with AI
+                </button>
+                <button class="btn btn-secondary" onclick="retakeImage()">
+                    <span class="btn-icon">🔄</span>
+                    Retake Image
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI Analysis Results Section -->
+    <section class="results-section" id="resultsSection" style="display: none;">
+        <div class="container">
+            <h2 class="section-title">AI Analysis Results</h2>
+            
+            <div class="results-wrapper">
+                <div class="results-image">
+                    <img id="resultImage" src="" alt="Analysis Image" class="result-preview">
+                </div>
+
+                <div class="results-content">
+                    <!-- Analysis Loading -->
+                    <div class="analysis-loading" id="analysisLoading">
+                        <div class="spinner"></div>
+                        <p>Analyzing image with AI...</p>
+                    </div>
+
+                    <!-- Analysis Results -->
+                    <div class="analysis-results" id="analysisResults" style="display: none;">
+                        <!-- Classification -->
+                        <div class="result-card">
+                            <h3 class="result-title">🎯 Classification</h3>
+                            <div class="classification-box">
+                                <div class="class-item">
+                                    <span class="class-label">Primary Object:</span>
+                                    <span class="class-value" id="primaryObject">-</span>
+                                </div>
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill" id="confidenceFill"></div>
+                                    <span class="confidence-text" id="confidenceText">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Detected Features -->
+                        <div class="result-card">
+                            <h3 class="result-title">✨ Detected Features</h3>
+                            <div class="features-list" id="featuresList">
+                                <!-- Features populated by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Insights -->
+                        <div class="result-card">
+                            <h3 class="result-title">💡 AI Insights</h3>
+                            <div class="insights-text" id="insightsText">
+                                <!-- Insights populated by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Metadata -->
+                        <div class="result-card">
+                            <h3 class="result-title">📊 Analysis Metadata</h3>
+                            <div class="metadata-grid">
+                                <div class="metadata-item">
+                                    <span class="metadata-label">Processing Time:</span>
+                                    <span class="metadata-value" id="processingTime">-</span>
+                                </div>
+                                <div class="metadata-item">
+                                    <span class="metadata-label">AI Model:</span>
+                                    <span class="metadata-value">VisionNet v2.1</span>
+                                </div>
+                                <div class="metadata-item">
+                                    <span class="metadata-label">Accuracy:</span>
+                                    <span class="metadata-value" id="accuracy">-</span>
+                                </div>
+                                <div class="metadata-item">
+                                    <span class="metadata-label">Status:</span>
+                                    <span class="metadata-value status-success">✓ Success</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-actions">
+                <button class="btn btn-primary" onclick="downloadResults()">
+                    <span class="btn-icon">📥</span>
+                    Download Results
+                </button>
+                <button class="btn btn-secondary" onclick="shareResults()">
+                    <span class="btn-icon">📤</span>
+                    Share Results
+                </button>
+                <button class="btn btn-secondary" onclick="scanAgain()">
+                    <span class="btn-icon">🔄</span>
+                    Scan Again
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Demo Section -->
+    <section class="demo-section" id="demo">
+        <div class="container">
+            <h2 class="section-title">See It In Action</h2>
+            
+            <div class="demo-grid">
+                <div class="demo-card">
+                    <div class="demo-image">📦</div>
+                    <h3>Package Detection</h3>
+                    <p>Instantly identify packages, boxes, and shipments with pinpoint accuracy.</p>
+                </div>
+                
+                <div class="demo-card">
+                    <div class="demo-image">🌿</div>
+                    <h3>Plant Recognition</h3>
+                    <p>Identify plants, flowers, and vegetation in real-time with detailed information.</p>
+                </div>
+                
+                <div class="demo-card">
+                    <div class="demo-image">📱</div>
+                    <h3>Device Identification</h3>
+                    <p>Recognize electronics, gadgets, and tech devices instantly.</p>
+                </div>
+                
+                <div class="demo-card">
+                    <div class="demo-image">🍔</div>
+                    <h3>Food Analysis</h3>
+                    <p>Analyze food items, meals, and ingredients for nutritional information.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Innovation Section -->
+    <section class="innovation-section" id="innovation">
+        <div class="container">
+            <h2 class="section-title">Technology Stack</h2>
+            
+            <div class="tech-stack">
+                <div class="tech-item">
+                    <div class="tech-icon">🧠</div>
+                    <h4>AI & ML</h4>
+                    <p>Advanced neural networks for accurate image recognition</p>
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon">📹</div>
+                    <h4>Camera API</h4>
+                    <p>Optimized browser camera integration</p>
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon">⚡</div>
+                    <h4>Real-time Processing</h4>
+                    <p>Instant image analysis and results</p>
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon">🔐</div>
+                    <h4>Privacy First</h4>
+                    <p>All processing on-device, no cloud upload</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>VisionScan AI</h4>
+                    <p>Premium AI-powered camera scanner for hackathons and beyond.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Features</h4>
+                    <ul>
+                        <li><a href="#">Live Camera</a></li>
+                        <li><a href="#">AI Analysis</a></li>
+                        <li><a href="#">Image Preview</a></li>
+                        <li><a href="#">Results Export</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">Documentation</a></li>
+                        <li><a href="#">API Docs</a></li>
+                        <li><a href="#">GitHub</a></li>
+                        <li><a href="#">Support</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 VisionScan AI. Built for hackathons. Powered by innovation.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
